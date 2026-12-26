@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Similar film finder</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Libre+Franklin:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d060b);--ink:light-dark(#210409,#fbeeea);--soft:light-dark(#6b4a4f,#d0aeb0);--line:light-dark(#ecd9da,#47202a);--red:light-dark(#c4122f,#7d0c20);--link:light-dark(#b00f29,#ffa3a9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Libre Franklin',system-ui,sans-serif;overflow-x:clip}
+header,main{padding-inline:max(5vw,16px)}
+header{background:var(--red);color:#fff;padding-block:clamp(22px,3.5vw,44px)}
+header>*,main>*{max-width:1160px;margin-inline:auto}
+h1,h2,h3,.sign input{font-family:Oswald,'Arial Narrow',system-ui,sans-serif;line-height:1.1;margin-block:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:600;margin-bottom:18px}
+/* marquee: bulbs around a lit letter board */
+.sign{padding:20px;border-radius:8px;background:radial-gradient(circle,#fff3b8 0 3.5px,#f6b93b 4px 5px,transparent 5.5px) 0 0/20px 20px round,#4a0612;box-shadow:0 10px 0 #0003}
+.board{background:repeating-linear-gradient(#fffdf2 0 26px,#d9d2bd 26px 28px);border-radius:3px;padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sign input{flex:1 1 260px;height:70px;border:0;background:none;color:#17110d;font-size:clamp(28px,5.5vw,54px);font-weight:600;text-transform:uppercase;padding:0 6px;border-radius:3px}
+.sign input::placeholder{color:#756b59;opacity:1}
+button{font:600 16px/1.2 'Libre Franklin',system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:4px;cursor:pointer;border:1px solid var(--line);background:none;color:inherit}
+.sign button{background:#17110d;color:#fff;border:0;min-height:54px;flex:0 1 auto}
+:focus-visible{outline:3px solid #1f6fff;outline-offset:2px}
+#recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:26px}
+#recent button{border-color:#fff8;font-weight:400}
+main{padding-block:clamp(24px,3vw,40px) 64px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.top>div:first-child{flex:1 1 340px}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:600}
+.top p{margin:6px 0 0;max-width:68ch}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+#status{min-height:24px;margin-block:14px 6px;color:var(--soft)}
+#status.err{color:var(--link);font-weight:600}
+ol{list-style:none;padding:0;margin-block:0}
+li{display:grid;grid-template-columns:28px 92px minmax(0,4fr) minmax(0,3fr) minmax(0,6fr);gap:4px 16px;align-items:center;border-top:1px solid var(--line);padding-block:10px}
+li>span:first-child,.yr{color:var(--soft);font-variant-numeric:tabular-nums}
+h3{font-size:21px;font-weight:500}
+h3 button{font:inherit;text-align:start;border:0;padding:6px 0;color:var(--link)}
+h3 button:hover{text-decoration:underline}
+.yr{font:400 15px 'Libre Franklin',system-ui,sans-serif;white-space:nowrap}
+.genre{font-weight:600}
+li p{margin:0}
+.cover{width:92px;aspect-ratio:2/3;border-radius:4px;object-fit:cover;background:var(--line);display:grid;place-items:center;text-align:center;font-size:13px;color:var(--soft)}
+#key{border:1px solid var(--line);border-radius:6px;padding:20px;margin-bottom:28px}#key p{max-width:68ch;margin:8px 0 14px}#key div{display:flex;flex-wrap:wrap;gap:8px}
+#key input{flex:1 1 240px;min-height:44px;font:inherit;padding:0 12px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);color:var(--ink)}
+a{color:var(--link)}footer{margin-top:28px;font-size:14px;color:var(--soft)}
+@media(max-width:760px){li{grid-template-columns:24px 92px minmax(0,1fr);gap:2px 12px;align-items:start}li>span:first-child,.cover{grid-row:1/5}.genre,li p{grid-column:3}.sign button{flex:1}}
+</style></head><body>
+<header>
+<h1>Find 20 similar films</h1>
+<form id="form" class="sign"><div class="board">
+<input id="film" aria-label="Film name" placeholder="Film name" autocomplete="off" maxlength="150" dir="auto" enterkeyhint="search">
+<button id="go">Find films</button><button id="stop" type="button" hidden>Stop</button>
+</div></form>
+<div id="recent" hidden></div>
+</header>
+<main>
+<form id="key" hidden><h2>Connect the film database</h2>
+<p>Covers and details come from TMDB. Create a free account, copy your API key from <a href="https://www.themoviedb.org/settings/api">themoviedb.org/settings/api</a>, and paste it here once. It is kept only in this browser.</p>
+<div><input id="keyval" type="password" aria-label="TMDB API key" autocomplete="off"><button>Save key</button></div></form>
+<div class="top"><div><h2 id="name" dir="auto"></h2><p id="about" dir="auto"></p></div>
+<div class="acts"><button id="more">20 different ones</button><button id="copy">Copy list</button></div></div>
+<p id="status" role="status"></p>
+<ol id="list"></ol>
+<footer>This product uses the TMDB API but is not endorsed or certified by TMDB. <button id="change" type="button">Change key</button></footer>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),API='https://api.themoviedb.org/3',IMG='https://image.tmdb.org/t/p/';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let token=load('films-tmdb-key',''),recent=load('films-recent-tmdb',[]),st={q:'',head:null,films:[]},shown=new Set(),ctl=null;
+const genres={};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const say=(t,err)=>{$('status').textContent=t;$('status').className=err?'err':''};
+const full=f=>f.title+(f.year?` (${f.year})`:'');
+const lang=q=>/\p{Script=Arabic}/u.test(q)?'ar':'en-US';
+// TMDB overviews run to several sentences: keep the first, joining short abbreviations such as "Dr."
+function oneLine(t){
+  t=String(t||'').replace(/\s+/g,' ').trim();
+  const m=[...t.matchAll(/[.!?؟…]["”’)]?(?=\s)/g)].find(m=>!/(^|\s)(\p{L}|Mr|Mrs|Ms|Dr|St|Jr|Sr|Lt|Sgt|Capt|Col|Gen|Prof|vs|No|(\p{L}\.)+\p{L})$/u.test(t.slice(0,m.index)));
+  return m?t.slice(0,m.index+m[0].length):t;
+}
+async function get(path,params,signal){
+  const u=new URL(API+path),o={signal,headers:{}};
+  for(const k in params)if(params[k])u.searchParams.set(k,params[k]);
+  if(token.length>60)o.headers.Authorization='Bearer '+token;else u.searchParams.set('api_key',token);
+  const r=await fetch(u,o);
+  if(!r.ok)throw{status:r.status};
+  return r.json();
+}
+const film=(m,l)=>({id:m.id,title:m.title,year:(m.release_date||'').slice(0,4),poster:m.poster_path,about:oneLine(m.overview),genre:(m.genre_ids||[]).slice(0,2).map(i=>genres[l][i]).filter(Boolean).join(', ')});
+function row(f,i){
+  const li=el('li'),h=el('h3'),b=el('button','',f.title);
+  b.dir='auto';b.title='Find films like this';b.onclick=()=>{$('film').value=f.title;search(f.title,f);scrollTo(0,0)};
+  h.append(b,' ',el('span','yr',f.year));
+  let c;const none=()=>el('div','cover','No cover');
+  if(f.poster){c=el('img','cover');c.loading=i<4?'eager':'lazy';c.width=92;c.height=138;c.alt='Cover of '+f.title;c.onerror=()=>c.replaceWith(none());c.src=IMG+'w185'+f.poster}else c=none();
+  const g=el('span','genre',f.genre),p=el('p','',f.about||'No description available.');g.dir=p.dir='auto';
+  li.append(el('span','',i+1),c,h,g,p);$('list').append(li);
+}
+function draw(){
+  const h=st.head,busy=!!ctl;
+  $('name').textContent=h?full(h):st.q;$('about').textContent=h?[h.genre,h.about].filter(Boolean).join('. '):'';
+  $('list').replaceChildren();st.films.forEach(row);
+  $('stop').hidden=!busy;$('more').hidden=busy||!st.films.length;$('copy').hidden=busy||!st.films.length;
+}
+function drawRecent(){const r=$('recent');r.hidden=!recent.length;r.replaceChildren(el('span','','Recent'),...recent.map(q=>{const b=el('button','',q);b.type='button';b.dir='auto';b.onclick=()=>{$('film').value=q;search(q)};return b}))}
+function askKey(msg){$('key').hidden=false;if(msg)say(msg,1)}
+async function find(q,l,signal){
+  const m=q.match(/^(.*\S)\s*\(?((?:19|20)\d\d)\)?$/);
+  if(m){const r=await get('/search/movie',{query:m[1],primary_release_year:m[2],language:l},signal);if(r.results.length)return r.results[0]}
+  return (await get('/search/movie',{query:q,language:l},signal)).results[0];
+}
+async function search(q,known,again){
+  q=q.trim();if(!q){$('film').focus();return}
+  if(!token){askKey('Add your TMDB key first.');$('keyval').focus();return}
+  ctl?.abort();const me=ctl=new AbortController(),sig=me.signal,prev=again?st:null,l=again?st.lang:known?(st.lang||lang(q)):lang(q);
+  st={q,lang:l,head:known||null,films:[]};if(!again)shown=new Set();draw();say('Finding films…');
+  let msg='Tap any title to find films like it.',err=false;
+  try{
+    if(!genres[l]){const g=await get('/genre/movie/list',{language:l},sig);genres[l]=Object.fromEntries(g.genres.map(x=>[x.id,x.name]))}
+    let head=known;if(!head){const m=await find(q,l,sig);if(m)head=film(m,l)}
+    if(me!==ctl)return;
+    if(!head){msg=`No film called “${q}” was found. Check the spelling.`;err=true}
+    else{
+      const out=[],seen=new Set([...shown,head.id]);
+      for(const kind of ['recommendations','similar'])for(let page=1,last=1;page<=Math.min(last,5)&&out.length<20;page++){
+        const r=await get(`/movie/${head.id}/${kind}`,{language:l,page},sig);last=r.total_pages;
+        for(const m of r.results)if(out.length<20&&!seen.has(m.id)){seen.add(m.id);out.push(film(m,l))}
+      }
+      if(me!==ctl)return;
+      if(!out.length&&again){st=prev;msg='There are no more similar films for this one.'}
+      else{st.head=head;st.films=out;out.forEach(f=>shown.add(f.id));
+        if(!out.length){msg='No similar films are listed for this one.';err=true}
+        else{if(out.length<20)msg=`Only ${out.length} similar films were found.`;
+        if(!again){recent=[head.title,...recent.filter(x=>x!==head.title)].slice(0,6);save('films-recent-tmdb',recent);drawRecent()}}}
+    }
+  }catch(e){
+    if(me!==ctl)return;if(prev)st=prev;
+    if(e?.name==='AbortError')msg='Stopped.';
+    else{err=true;if(e?.status===401){msg='TMDB did not accept that key. Check it and save it again.';askKey()}
+      else msg=e?.status===429?'Too many searches at once. Wait a moment and try again.':'Could not reach the film database. Check your connection and try again.'}
+  }
+  ctl=null;draw();say(msg,err);
+}
+$('form').onsubmit=e=>{e.preventDefault();$('film').blur();search($('film').value)};
+$('stop').onclick=()=>ctl?.abort();
+$('more').onclick=()=>search(st.q,st.head,true);
+$('change').onclick=()=>{$('key').hidden=false;$('keyval').focus()};
+$('key').onsubmit=e=>{e.preventDefault();const v=$('keyval').value.trim();if(!v)return;token=v;save('films-tmdb-key',v);$('keyval').value='';$('key').hidden=true;search($('film').value||recent[0]||'Inception')};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(`Films like ${full(st.head)}\n\n`+st.films.map((f,i)=>`${i+1}. ${full(f)} | ${f.genre} | ${f.about}`).join('\n'));say('List copied.')}catch{say('Copying was blocked. Select the list and copy it by hand.',1)}};
+draw();drawRecent();if(token)search(recent[0]||'Inception');else askKey();
+}
+</script></body></html>
